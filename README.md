@@ -1,37 +1,38 @@
+English | [简体中文](README.zh-CN.md)
+
 # model-check
 
-判断一个 AI 模型是否「名实相符」的取证工具。
+A forensics tool for finding out whether an AI model is really what it claims to be.
 
-面向的场景：你从中转站、API 聚合站或某个不明来源拿到一个模型 id，它自称是 `gpt-6`、`claude-opus-5`、`deepseek-v4-pro`。你想知道——**这到底是官方模型，还是被改名、降级、混池冒充的旧模型？**
+The scenario: you get a model id from a relay, an API aggregator, or some unknown provider. It calls itself `gpt-6`, `claude-opus-5`, or `deepseek-v4-pro`. You want to know — **is this the official model, or an older model that has been renamed, downgraded, or mixed into a pool?**
 
-这个工具不猜，它采集证据。
+This tool doesn't guess. It collects evidence.
 
-- 版本号可以编造，但 API 响应里的**后端指纹**和模型的**能力边界**很难伪装
-- 输出是**可复核的证据清单**（JSON + Markdown），不是一句「我觉得它是假的」
+- Version numbers can be invented, but the **backend fingerprints** in API responses and the model's **capability boundaries** are hard to fake
+- The output is a **reviewable evidence record** (JSON + Markdown), not a one-line "I think it's fake"
 
-## 它做什么
+## What it does
 
-四段取证，全部落盘：
+Four phases, all written to disk:
 
-| 阶段 | 内容 | 产出 |
+| Phase | What runs | Output |
 |---|---|---|
-| ① 命名检查 | 超前版本号、非规范拼写、日期后缀 | 疑点清单（不是结论） |
-| ② 身份自证 | 两个交叉问题，逼模型自相矛盾 | 原始回答 |
-| ③ 能力探针 | 8 道题（逻辑/数学/算法/长文本/多语言…） | 每题耗时、正文长度、推理长度、异常标记 |
-| ④ 后端指纹 | N 次采样，按 (id 格式 + usage 结构) 分组 | 指纹组合、延迟分布、失败清单 |
+| ① Naming check | Overreaching version numbers, non-standard spelling, date suffixes | A list of suspicions (not a verdict) |
+| ② Self-identification | Two cross-checking questions that push the model into contradicting itself | Raw answers |
+| ③ Capability probes | 8 problems (logic / math / algorithms / long context / multilingual…) | Latency, content length, reasoning length, anomaly flags per problem |
+| ④ Backend fingerprint | N samples, grouped by (id format + usage shape) | Fingerprint groups, latency spread, failure list |
 
-然后由你（或调用它的 agent）对照 [`references/evidence-scoring.md`](references/evidence-scoring.md) 的档位标准给出「真 / 疑 / 假」。
+Then you — or the agent calling this — compare the results against the tier rules in [`references/evidence-scoring.md`](references/evidence-scoring.md) and conclude **real / doubtful / fake**.
 
-## 快速开始
+## Quick start
 
-需要 Node.js 18+。**无第三方依赖。**
+Requires Node.js 18+. **No third-party dependencies.**
 
 ```bash
-# 1. 把 Key 放进环境变量（不要写在命令行里）
+# 1. Put the key in an environment variable (not on the command line)
 export MODEL_CHECK_KEY='sk-...'        # macOS / Linux
-$env:MODEL_CHECK_KEY='sk-...'          # PowerShell
 
-# 2. 取证
+# 2. Run the probe
 node scripts/probe.cjs \
   --base https://api.example.ai/v1 \
   --key-env MODEL_CHECK_KEY \
@@ -39,123 +40,126 @@ node scripts/probe.cjs \
   --protocol completions \
   --n 20
 
-# 3. 产物
-#    model-check-deepseek-v4-pro.json   完整证据，机器可读
-#    model-check-deepseek-v4-pro.md     人读报告 + 待填的定级清单
+# 3. Output
+#    model-check-deepseek-v4-pro.json   full evidence, machine-readable
+#    model-check-deepseek-v4-pro.md     human-readable report + verdict checklist
 ```
 
-Windows 上如果用 PowerShell，建议显式设置 UTF-8：
+On Windows PowerShell:
 
 ```powershell
+$env:MODEL_CHECK_KEY='sk-...'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 ```
 
-## 常用参数
+## Options
 
-| 参数 | 说明 | 默认 |
+| Option | Description | Default |
 |---|---|---|
-| `--base` | 服务地址。没有 `/v1` 会自动补 | 必填 |
-| `--model` | 目标模型 id | 必填 |
-| `--key-env` | Key 所在的环境变量名（**推荐**） | — |
-| `--key` | 直接给 Key（不推荐，会进 shell 历史与进程列表） | — |
+| `--base` | Service URL. `/v1` is appended automatically if missing | required |
+| `--model` | Target model id | required |
+| `--key-env` | Name of the environment variable holding the key (**recommended**) | — |
+| `--key` | Pass the key directly (not recommended: it lands in shell history and process lists) | — |
 | `--protocol` | `completions` / `responses` / `anthropic` | `completions` |
-| `--n` | 指纹采样次数 | 20 |
-| `--timeout` | 单请求超时（ms） | 120000 |
-| `--concurrency` | 指纹采样并发 | 2 |
-| `--retries` | 429 / 5xx / 超时的重试次数 | 1 |
+| `--n` | Number of fingerprint samples | 20 |
+| `--timeout` | Per-request timeout (ms) | 120000 |
+| `--concurrency` | Fingerprint sampling concurrency | 2 |
+| `--retries` | Retries for 429 / 5xx / timeout | 1 |
 | `--max-tokens-param` | `max_tokens` / `max_completion_tokens` | `max_tokens` |
-| `--skip` | 跳过阶段：`identity,capability,fingerprint` | — |
-| `--out` | 产物前缀 | `./model-check-<id>` |
-| `--json-only` | 只写 JSON | — |
-| `--quiet` | 只在最后输出一行 JSON 摘要 | — |
+| `--skip` | Skip phases: `identity,capability,fingerprint` | — |
+| `--out` | Output path prefix | `./model-check-<id>` |
+| `--json-only` | Write JSON only | — |
+| `--quiet` | Print a single JSON summary line at the end | — |
 
-也可以用环境变量：`MODEL_CHECK_BASE`、`MODEL_CHECK_MODEL`、`MODEL_CHECK_KEY`。
+Environment variables also work: `MODEL_CHECK_BASE`, `MODEL_CHECK_MODEL`, `MODEL_CHECK_KEY`.
 
-### 选哪个 protocol
+### Which protocol to use
 
-| 你的服务 | protocol |
+| Your service | Protocol |
 |---|---|
-| 标准 OpenAI 兼容（`/chat/completions`） | `completions` |
-| OpenAI 新版 Responses API（`/responses`） | `responses` |
-| Anthropic 兼容（`/messages`） | `anthropic` |
+| Standard OpenAI-compatible (`/chat/completions`) | `completions` |
+| OpenAI's newer Responses API (`/responses`) | `responses` |
+| Anthropic-compatible (`/messages`) | `anthropic` |
 
-选错会 404。如果服务同时提供多种，优先测 `completions`——兼容实现最多，指纹特征也最丰富。
+Getting this wrong returns 404. If the service supports more than one, test `completions` first — it has the widest implementation coverage and the richest fingerprint signal.
 
-## 自测（不需要 Key，不需要外网）
+## Self-test (no key, no internet required)
 
 ```bash
 node scripts/selftest.cjs
 ```
 
-24 项断言，会启动一个本地假网关，覆盖三类最容易静默出错的情况：
+24 assertions. It starts a local mock gateway and covers the three places where things most easily go wrong *silently*:
 
-1. **带端口的地址**能连通（`127.0.0.1:8931` 这类）
-2. **Responses 协议**能解析出正文与推理长度
-3. **401 / 429 / 非 JSON** 不会被当成「模型作答」
+1. **URLs with a port** connect properly (the `127.0.0.1:8931` case)
+2. The **Responses protocol** parses both content and reasoning length
+3. **401 / 429 / non-JSON** are never mistaken for a model's answer
 
-假网关也可以单独跑，用来手工试：
+The mock gateway can also run standalone for manual experiments:
 
 ```bash
 node scripts/mock-server.cjs --port 8787
-# 另开一个终端：
+# in another terminal:
 MODEL_CHECK_KEY=x node scripts/probe.cjs --base http://127.0.0.1:8787/v1 --key-env MODEL_CHECK_KEY --model mock-model --n 6
 ```
 
-## 作为 DSH 技能使用
+## Using it as an agent skill
 
-本仓库根目录就是技能本体（`SKILL.md` + `references/` + `scripts/`）。装进 DeepSeek Harness 的项目技能目录即可：
+The repo root is the skill itself (`SKILL.md` + `references/` + `scripts/`). Drop it into any project skills directory that follows the `SKILL.md` convention — for example DeepSeek Harness's `.dsh/skills/`:
 
 ```bash
 git clone https://github.com/mjxx00/mjxxhub.git .dsh/skills/model-check
 ```
 
-或者拷到你自己的 `~/.dsh/skills/model-check`（用户级，全局可用）。
+Or copy it to `~/.dsh/skills/model-check` (user-level, available everywhere).
 
-装好之后，跟 agent 说「帮我查一下这个站给的 `deepseek-v4-pro` 是不是真的」，它会加载本技能并按流程取证。
+Once installed, just ask your agent: "check whether this provider's `deepseek-v4-pro` is real" — it loads the skill and runs the full procedure.
 
-> 技能目录要求：`<root>/<name>/SKILL.md`，只扫描一层。嵌套的 `**/SKILL.md` 不会被发现。
+> Skill layout requirement: `<root>/<name>/SKILL.md`, one level deep only. Nested `**/SKILL.md` files are not discovered.
 
-## 设计原则
+## Design principles
 
-**1. 失败不是证据。**
-`401`、`429`、超时、非 JSON 都归类为「请求失败」，单独列出，**不进入**能力与指纹统计。把「钥匙不对」当成「模型很笨」是这类工具最常见的翻车方式。
+**1. Failure is not evidence.**
+`401`, `429`, timeouts, and non-JSON all count as *request failures*. They are listed separately and **excluded** from capability and fingerprint statistics. Treating "wrong key" as "dumb model" is the single most common way tools like this produce fake findings.
 
-**2. 命名只是疑点。**
-网关自有命名（`deepseek-v4`）能调用，不代表是官方版本；但也不代表是假的。「我不知道有没有这个版本」永远不等于「它不存在」。
+**2. Naming is only a suspicion.**
+A gateway's own naming (`deepseek-v4`) being callable doesn't prove it's an official release — and it doesn't prove it's fake either. "I don't know whether that version exists" is never the same as "it doesn't exist".
 
-**3. 采样量决定结论强度。**
-20 次采样只能可靠检出占比 >15% 的混池。报告里会写明采样量，结论里也必须说清「本次未发现」不等于「不存在」。
+**3. Sample size bounds your conclusion.**
+20 samples reliably detects only pools accounting for more than ~15%. The report states the sample size, and the conclusion must say "not observed this time" rather than "doesn't exist".
 
-**4. 结论必须可复核。**
-所有原始响应落盘到 JSON，报告里的每条证据都指向具体字段。不允许「我觉得像」。
+**4. Conclusions must be reviewable.**
+Every raw response is persisted to JSON, and each piece of evidence in the report points at a specific field. "It felt fake" is not an acceptable basis.
 
-## 局限
+## Limitations
 
-- **只支持 HTTP API 模型**。Gemini 原生 `generateContent` 需先映射到 OpenAI 兼容层
-- **不能确定上游具体是哪家公司**。API 字段只能区分「不同实现」。要确定必须对比官方渠道直连输出
-- **身份自证依赖模型的诚实度**。有些模型被训练成一律答「我是 AI 助手」，这会让第 3 步失效——此时只能靠第 4、5 步
-- **命名清单会过期**。`scripts/lib/naming-signals.json` 里的「未发布版本」列表需要人工维护
+- **HTTP API models only.** Gemini's native `generateContent` needs to be mapped onto an OpenAI-compatible layer first
+- **Cannot identify the upstream vendor with certainty.** API fields distinguish *implementations*, not companies. Confirming the vendor requires comparing against the official endpoint directly
+- **Self-identification depends on the model's honesty.** Some models are trained to answer "I'm an AI assistant" no matter what, which disables phase 3 — leaving only phases 4 and 5
+- **The naming list expires.** The "unreleased versions" list in `scripts/lib/naming-signals.json` needs manual upkeep
 
-## 目录
+## Layout
 
 ```
 .
-├── SKILL.md                     技能主文档（agent 加载的正文）
+├── SKILL.md                     Skill entry point (the body an agent loads)
+├── README.md                    English README (this file)
+├── README.zh-CN.md              Chinese README
 ├── references/
-│   ├── evidence-scoring.md      证据档位、定级规则、诚实边界
-│   └── fingerprints.md          指纹特征表、检出概率、探针题库
+│   ├── evidence-scoring.md      Evidence tiers, verdict rules, honesty boundaries
+│   └── fingerprints.md          Fingerprint tables, detection probability, probe set
 ├── scripts/
-│   ├── probe.cjs                取证主程序
-│   ├── selftest.cjs             离线自测
-│   ├── mock-server.cjs          本地假网关
+│   ├── probe.cjs                Main probe
+│   ├── selftest.cjs             Offline self-test
+│   ├── mock-server.cjs          Local mock gateway
 │   └── lib/
-│       ├── http.cjs             请求层（地址拼装、错误分类、重试）
-│       ├── parse.cjs            响应解析（三种协议的形状归一）
-│       ├── naming.cjs           命名检查
-│       └── naming-signals.json  命名规则（唯一真源）
-└── evals/evals.json             触发与行为评测用例
+│       ├── http.cjs             Request layer (URL building, error classification, retry)
+│       ├── parse.cjs            Response parsing (normalizes three protocol shapes)
+│       ├── naming.cjs           Naming check
+│       └── naming-signals.json  Naming rules (single source of truth)
+└── evals/evals.json             Trigger and behaviour evaluation cases
 ```
 
-## 许可
+## License
 
-MIT，见 [LICENSE](LICENSE)。
+MIT, see [LICENSE](LICENSE).
