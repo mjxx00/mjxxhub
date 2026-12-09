@@ -1,0 +1,16 @@
+# 统一换行符：仓库内一律 LF，检出时按平台处理。
+# 不写这个文件的话，Windows 上的 core.autocrlf 会把 .md/.cjs 写成 CRLF，
+# 导致 Linux/macOS 用户看到整文件 diff。
+* text=auto eol=lf
+
+# 脚本必须保持 LF：shebang 后跟 CRLF 会让 Unix 上的 node 直接报
+# "/usr/bin/env: 'node\r': No such file or directory"
+*.cjs   text eol=lf
+*.js    text eol=lf
+*.sh    text eol=lf
+
+# 二进制
+*.png   binary
+*.jpg   binary
+*.zip   binary
+*.exe   binary

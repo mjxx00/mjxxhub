@@ -1,0 +1,83 @@
+{
+  "$comment": "命名启发式规则的唯一真源。probe.cjs 的命名检查与 README 的说明都从这里取，避免脚本与文档漂移。",
+  "version": 1,
+  "updated": "2026-12",
+  "overreach": [
+    {
+      "pattern": "gpt-6",
+      "vendor": "OpenAI",
+      "subject": "gpt-6",
+      "note": "截至本文件更新日期，OpenAI 未发布 GPT-6"
+    },
+    {
+      "pattern": "gpt-5\\.5",
+      "vendor": "OpenAI",
+      "subject": "gpt-5.5",
+      "note": "未发布"
+    },
+    {
+      "pattern": "gpt-5\\.6",
+      "vendor": "OpenAI",
+      "subject": "gpt-5.6",
+      "note": "未发布"
+    },
+    {
+      "pattern": "claude-opus-5",
+      "vendor": "Anthropic",
+      "subject": "claude-opus-5",
+      "note": "未发布"
+    },
+    {
+      "pattern": "claude-haiku-5",
+      "vendor": "Anthropic",
+      "subject": "claude-haiku-5",
+      "note": "未发布"
+    },
+    {
+      "pattern": "claude-fable",
+      "vendor": "Anthropic",
+      "subject": "claude-fable",
+      "note": "不存在该型号"
+    },
+    {
+      "pattern": "deepseek-v4(?![.\\d])",
+      "vendor": "DeepSeek",
+      "subject": "deepseek-v4",
+      "note": "口径易变：若官方后续真的发布 V4，需立即从本清单移除"
+    },
+    {
+      "pattern": "glm-5\\.3",
+      "vendor": "智谱",
+      "subject": "glm-5.3",
+      "note": "未发布"
+    },
+    {
+      "pattern": "qwen3\\.7",
+      "vendor": "阿里",
+      "subject": "qwen3.7",
+      "note": "未发布"
+    },
+    {
+      "pattern": "kimi-k3",
+      "vendor": "月之暗面",
+      "subject": "kimi-k3",
+      "note": "未发布"
+    }
+  ],
+  "spelling": [
+    {
+      "pattern": "Deepseek",
+      "correct": "DeepSeek",
+      "note": "大小写不符官方写法"
+    },
+    {
+      "pattern": "^Gpt",
+      "correct": "gpt",
+      "note": "大小写不符官方写法"
+    }
+  ],
+  "dateSuffix": {
+    "pattern": "-\\d{8}$",
+    "note": "整日期后缀本身不是疑点：Anthropic、OpenAI 等官方模型 id 也用日期后缀。只在「该厂商官方命名不使用日期后缀」时才作为弱信号"
+  }
+}

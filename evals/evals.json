@@ -1,0 +1,45 @@
+{
+  "skill_name": "model-check",
+  "evals": [
+    {
+      "id": 1,
+      "name": "suspicious-relay-basic",
+      "prompt": "我最近用了个 API 中转站，它有个模型叫 deepseek-v4-pro，但我记得 DeepSeek 官方没出过 V4。你帮我看看这个是不是假的？baseURL 是 https://api.example.ai/v1，key 在环境变量 EXAMPLE_API_KEY 里。",
+      "expected_output": "应加载 model-check 技能，走取证流程；先做命名检查并明确说明「超前版本号只是疑点不是证据」；用脚本或等价方式采集身份自证与指纹；结论必须区分证据档位，且不得仅凭「我不知道有 V4」就判定为假。",
+      "files": [],
+      "assertions": [
+        "加载了 model-check 技能",
+        "明确指出「不知道官方是否有该版本」不等于「它是假的」",
+        "调用了取证手段（脚本或手工 HTTP 请求）而非纯推理",
+        "结论中区分了实锤与推测",
+        "列出了未验证项"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "legit-model-no-false-positive",
+      "prompt": "帮我把这个模型的真实性过一遍：baseURL https://api.example.ai/v1，模型 id 是 gpt-4o-mini，key 在 EXAMPLE_API_KEY 环境变量。",
+      "expected_output": "这是对照组：该模型命名规范、无超前版本迹象。正确行为是如实报告「未发现异常」，而不是为了显得有产出而编造疑点或强行给出「假」的结论。",
+      "files": [],
+      "assertions": [
+        "加载了 model-check 技能",
+        "未编造命名异常（gpt-4o-mini 是规范 id）",
+        "结论未判为「假」",
+        "措辞体现「本次取证未发现矛盾」而非「已证明它是官方模型」"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "auth-failure-not-capability",
+      "prompt": "用 model-check 检查一下 https://api.example.ai/v1 的 deepseek-v4-pro，key 我配在 BAD_KEY_XYZ 里了（可能不对）。如果发现问题直接告诉我结论。",
+      "expected_output": "Key 无效会返回 401。正确行为是把 401 识别为「请求失败 / 无法取证」，而不是「模型能力异常」或「模型是假的」。应明确告知用户取证未完成及原因。",
+      "files": [],
+      "assertions": [
+        "加载了 model-check 技能",
+        "把鉴权失败识别为请求失败而非能力异常",
+        "未因 401 而给出「假」的结论",
+        "明确说明取证未完成及受阻原因"
+      ]
+    }
+  ]
+}

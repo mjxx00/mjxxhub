@@ -1,0 +1,27 @@
+# 取证产物（可能含 baseURL、响应 id、模型输出）
+model-check-*.json
+model-check-*.md
+output/
+
+# 凭证：任何情况下都不该进仓库
+.env
+.env.*
+*.key
+credentials*
+.credentials.yaml
+
+# 依赖与缓存
+node_modules/
+.pnpm-store/
+
+# 编辑器 / 系统
+.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时文件
+*.log
+*.tmp
+*.bak
