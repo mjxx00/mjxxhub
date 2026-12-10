@@ -1,0 +1,45 @@
+name: selftest
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    name: selftest (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 18 是 README 承诺的最低版本；20 与 24 覆盖当前常用环境。
+        # 只在 18 上跑也能过，多版本是为了尽早发现「用了高版本才有的 API」。
+        node: ['18', '20', '24']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Show environment
+        run: node --version
+
+      # 刻意不跑 npm install：本项目零第三方依赖，没有 package.json。
+      # 这样 CI 不会因为上游包变动而红，也省掉缓存与供应链风险。
+      - name: Run offline self-test
+        run: node scripts/selftest.cjs
+
+      # selftest 能过但某个脚本有语法错误的情况是可能的（该脚本未被加载），
+      # 所以单独做一次全量语法检查。
+      - name: Syntax check all scripts
+        run: |
+          for f in scripts/*.cjs scripts/lib/*.cjs; do
+            node --check "$f"
+          done

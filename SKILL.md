@@ -53,7 +53,7 @@ node scripts/probe.cjs --base <URL> --key-env <环境变量名> --model <id>
 
 脚本会写出 `<前缀>.json` 和 `<前缀>.md`——**证据必须落盘**，否则结论无法被复核。
 
-改脚本前先跑 `node scripts/selftest.cjs`（24 项，离线，不需要 Key）。它会启动本地假网关，验证三件事：带端口的地址能连通、Responses 协议能解析出正文、401 不会被当成模型作答。这三条正是最容易静默出错的地方。
+改脚本前先跑 `node scripts/selftest.cjs`（34 项，离线，不需要 Key）。它会启动本地假网关，覆盖三类最容易静默出错的情况：带端口的地址能否连通、Responses 协议能否解析出正文、401 会不会被当成模型作答。另外它还会校验 `SKILL.md` 的 frontmatter——这份文件的格式一旦写坏，技能会**静默消失**，模型根本看不到它。
 
 ## 取证流程
 

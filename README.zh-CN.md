@@ -2,6 +2,10 @@
 
 # model-check
 
+[![selftest](https://github.com/mjxx00/mjxxhub/actions/workflows/selftest.yml/badge.svg)](https://github.com/mjxx00/mjxxhub/actions/workflows/selftest.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#自测不需要-key不需要外网)
+
 判断一个 AI 模型是否「名实相符」的取证工具。
 
 面向的场景：你从中转站、API 聚合站或某个不明来源拿到一个模型 id，它自称是 `gpt-6`、`claude-opus-5`、`deepseek-v4-pro`。你想知道——**这到底是官方模型，还是被改名、降级、混池冒充的旧模型？**
@@ -89,7 +93,7 @@ Windows 上如果用 PowerShell，建议显式设置 UTF-8：
 node scripts/selftest.cjs
 ```
 
-24 项断言，会启动一个本地假网关，覆盖三类最容易静默出错的情况：
+34 项断言，会启动一个本地假网关，覆盖三类最容易静默出错的情况：
 
 1. **带端口的地址**能连通（`127.0.0.1:8931` 这类）
 2. **Responses 协议**能解析出正文与推理长度
@@ -102,6 +106,14 @@ node scripts/mock-server.cjs --port 8787
 # 另开一个终端：
 MODEL_CHECK_KEY=x node scripts/probe.cjs --base http://127.0.0.1:8787/v1 --key-env MODEL_CHECK_KEY --model mock-model --n 6
 ```
+
+同一套测试会在 CI 上跑 Node 18、20、24 三个版本，见 [`.github/workflows/selftest.yml`](.github/workflows/selftest.yml)。因为它不需要 Key、不需要外网，所以 CI 里没有任何需要配置的东西，也没有可泄露的东西。
+
+它同时会校验 `SKILL.md` 的 frontmatter。这个检查是有具体原因的：frontmatter 一旦写坏，技能会**静默消失**——模型看不到它，也不会有任何报错。校验器会拒绝：缺失 frontmatter、name 非 kebab-case、description 缺失或超长、description 含尖括号、带 UTF-8 BOM、`references/` 链接悬空、以及嵌套的 `SKILL.md`。
+
+## 凭证与安全
+
+工具不会把你的 Key 存储或发送到 `--base` 之外的任何地方，并且会在写报告前抹掉 URL 里的 query。但报告文件仍可能包含你的 baseURL、请求 id 和模型的原始输出——**分享前请检查，不要提交到公开仓库**（仓库自带的 `.gitignore` 已默认排除）。详见 [SECURITY.md](SECURITY.md)。
 
 ## 作为 agent 技能使用
 
@@ -145,19 +157,22 @@ git clone https://github.com/mjxx00/mjxxhub.git .dsh/skills/model-check
 ├── SKILL.md                     技能主文档（agent 加载的正文）
 ├── README.md                    英文说明
 ├── README.zh-CN.md              中文说明（本文件）
+├── SECURITY.md                  凭证处理与漏洞报告
 ├── references/
 │   ├── evidence-scoring.md      证据档位、定级规则、诚实边界
 │   └── fingerprints.md          指纹特征表、检出概率、探针题库
 ├── scripts/
 │   ├── probe.cjs                取证主程序
 │   ├── selftest.cjs             离线自测
+│   ├── lint-skill.cjs           SKILL.md frontmatter 校验
 │   ├── mock-server.cjs          本地假网关
 │   └── lib/
 │       ├── http.cjs             请求层（地址拼装、错误分类、重试）
 │       ├── parse.cjs            响应解析（三种协议的形状归一）
 │       ├── naming.cjs           命名检查
 │       └── naming-signals.json  命名规则（唯一真源）
-└── evals/evals.json             触发与行为评测用例
+├── evals/evals.json             触发与行为评测用例
+└── .github/workflows/           CI：在 Node 18 / 20 / 24 上跑自测
 ```
 
 ## 许可

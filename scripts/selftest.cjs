@@ -12,16 +12,21 @@
  *   5. http（非 https）地址可用
  *   6. 混池判据看 (id 格式, usage 结构) 组合，而非只看 id 格式
  *   7. 命名检查能命中带前缀的超前版本号，且不误报官方日期后缀
+ *   8. SKILL.md 结构校验器能拒绝各种坏 frontmatter（否则它会静默失效）
  *
  * 用法: node scripts/selftest.cjs
  * 退出码 0 = 全过。
  */
 
 const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const H = require('./lib/http.cjs');
 const P = require('./lib/parse.cjs');
 const { checkNaming } = require('./lib/naming.cjs');
 const { createServer } = require('./mock-server.cjs');
+const { validateSkill } = require('./lint-skill.cjs');
 
 let passed = 0;
 const failures = [];
@@ -258,6 +263,101 @@ async function integrationTests(port) {
   });
 }
 
+// ---------------------------------------------------------------- SKILL.md 校验
+
+async function skillLintTests() {
+  process.stdout.write('\n[单元] SKILL.md 结构校验\n');
+
+  /** 在临时目录里造一个技能，跑校验，然后清理。 */
+  function withTempSkill(body, fn) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-lint-'));
+    try {
+      fs.writeFileSync(path.join(dir, 'SKILL.md'), body, 'utf8');
+      return fn(validateSkill(dir));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  const goodDesc = '判断某个 AI 模型是否货真价实，还是被改名降级冒充的旧模型，适用于任何可 HTTP 调用的模型。';
+  const good = (extra = '') => `---\nname: model-check\ndescription: ${goodDesc}\n---\n正文\n${extra}`;
+
+  await test('合规的技能通过校验', () => {
+    withTempSkill(good(), (r) => {
+      assert.strictEqual(r.ok, true, '应通过，实际问题: ' + r.problems.join('; '));
+    });
+  });
+
+  await test('拒绝缺失 frontmatter', () => {
+    withTempSkill('# 没有 frontmatter\n', (r) => {
+      assert.strictEqual(r.ok, false);
+      assert.ok(r.problems.some((p) => /frontmatter/i.test(p)));
+    });
+  });
+
+  await test('拒绝非 kebab-case 的 name', () => {
+    withTempSkill('---\nname: Model_Check\ndescription: ' + goodDesc + '\n---\n', (r) => {
+      assert.strictEqual(r.ok, false);
+      assert.ok(r.problems.some((p) => /kebab-case/i.test(p)), '应报 kebab-case');
+    });
+  });
+
+  await test('拒绝缺失 description', () => {
+    withTempSkill('---\nname: model-check\n---\n', (r) => {
+      assert.strictEqual(r.ok, false);
+      assert.ok(r.problems.some((p) => /description/.test(p)));
+    });
+  });
+
+  await test('拒绝 description 含尖括号', () => {
+    withTempSkill('---\nname: model-check\ndescription: 判断模型是否 <真> 的取证工具，这段描述足够长以满足最小长度建议值。\n---\n', (r) => {
+      assert.strictEqual(r.ok, false);
+      assert.ok(r.problems.some((p) => /尖括号/.test(p)));
+    });
+  });
+
+  await test('拒绝超过 500 字符的 description', () => {
+    withTempSkill('---\nname: model-check\ndescription: ' + '很'.repeat(600) + '\n---\n', (r) => {
+      assert.strictEqual(r.ok, false);
+      assert.ok(r.problems.some((p) => /500/.test(p)));
+    });
+  });
+
+  await test('拒绝引用不存在的文件', () => {
+    withTempSkill(good('见 `references/nonexistent.md`\n'), (r) => {
+      assert.strictEqual(r.ok, false);
+      assert.ok(r.problems.some((p) => /不存在的文件/.test(p)));
+    });
+  });
+
+  await test('拒绝带 BOM 的 SKILL.md（会静默失效）', () => {
+    withTempSkill('\uFEFF' + good(), (r) => {
+      assert.strictEqual(r.ok, false);
+      assert.ok(r.problems.some((p) => /BOM/i.test(p)));
+    });
+  });
+
+  await test('拒绝嵌套 SKILL.md', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-nested-'));
+    try {
+      fs.writeFileSync(path.join(dir, 'SKILL.md'), good(), 'utf8');
+      fs.mkdirSync(path.join(dir, 'sub'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'sub', 'SKILL.md'), good(), 'utf8');
+      const r = validateSkill(dir);
+      assert.strictEqual(r.ok, false);
+      assert.ok(r.problems.some((p) => /嵌套/.test(p)), '应报嵌套');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  await test('本仓库自身通过校验', () => {
+    const repoRoot = path.resolve(__dirname, '..');
+    const r = validateSkill(repoRoot);
+    assert.strictEqual(r.ok, true, '仓库 SKILL.md 不合规: ' + r.problems.join('; '));
+  });
+}
+
 // ---------------------------------------------------------------- 入口
 
 async function main() {
@@ -266,6 +366,7 @@ async function main() {
   await pureTests();
   await parseTests();
   await namingTests();
+  await skillLintTests();
 
   const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

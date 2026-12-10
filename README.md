@@ -2,6 +2,10 @@ English | [简体中文](README.zh-CN.md)
 
 # model-check
 
+[![selftest](https://github.com/mjxx00/mjxxhub/actions/workflows/selftest.yml/badge.svg)](https://github.com/mjxx00/mjxxhub/actions/workflows/selftest.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#self-test-no-key-no-internet-required)
+
 A forensics tool for finding out whether an AI model is really what it claims to be.
 
 The scenario: you get a model id from a relay, an API aggregator, or some unknown provider. It calls itself `gpt-6`, `claude-opus-5`, or `deepseek-v4-pro`. You want to know — **is this the official model, or an older model that has been renamed, downgraded, or mixed into a pool?**
@@ -89,7 +93,7 @@ Getting this wrong returns 404. If the service supports more than one, test `com
 node scripts/selftest.cjs
 ```
 
-24 assertions. It starts a local mock gateway and covers the three places where things most easily go wrong *silently*:
+34 assertions. It starts a local mock gateway and covers the three places where things most easily go wrong *silently*:
 
 1. **URLs with a port** connect properly (the `127.0.0.1:8931` case)
 2. The **Responses protocol** parses both content and reasoning length
@@ -102,6 +106,14 @@ node scripts/mock-server.cjs --port 8787
 # in another terminal:
 MODEL_CHECK_KEY=x node scripts/probe.cjs --base http://127.0.0.1:8787/v1 --key-env MODEL_CHECK_KEY --model mock-model --n 6
 ```
+
+The same suite runs in CI on Node 18, 20, and 24 — see [`.github/workflows/selftest.yml`](.github/workflows/selftest.yml). Because it needs no key and no network, CI has nothing to configure and nothing to leak.
+
+It also validates `SKILL.md`'s frontmatter. That check exists for a specific reason: if the frontmatter is malformed, the skill **disappears silently** — the model never sees it and nothing reports an error. The validator rejects missing frontmatter, non-kebab-case names, missing or oversized descriptions, angle brackets in the description, a UTF-8 BOM, dangling `references/` links, and nested `SKILL.md` files.
+
+## Credentials and safety
+
+The tool never stores or transmits your key anywhere except to the `--base` endpoint you specify, and it redacts URL query strings before writing reports. Report files can still contain your base URL, request IDs, and raw model output — **review them before sharing, and don't commit them to public repos** (the bundled `.gitignore` excludes them by default). See [SECURITY.md](SECURITY.md).
 
 ## Using it as an agent skill
 
@@ -145,19 +157,22 @@ Every raw response is persisted to JSON, and each piece of evidence in the repor
 ├── SKILL.md                     Skill entry point (the body an agent loads)
 ├── README.md                    English README (this file)
 ├── README.zh-CN.md              Chinese README
+├── SECURITY.md                  Credential handling and vulnerability reporting
 ├── references/
 │   ├── evidence-scoring.md      Evidence tiers, verdict rules, honesty boundaries
 │   └── fingerprints.md          Fingerprint tables, detection probability, probe set
 ├── scripts/
 │   ├── probe.cjs                Main probe
 │   ├── selftest.cjs             Offline self-test
+│   ├── lint-skill.cjs           SKILL.md frontmatter validator
 │   ├── mock-server.cjs          Local mock gateway
 │   └── lib/
 │       ├── http.cjs             Request layer (URL building, error classification, retry)
 │       ├── parse.cjs            Response parsing (normalizes three protocol shapes)
 │       ├── naming.cjs           Naming check
 │       └── naming-signals.json  Naming rules (single source of truth)
-└── evals/evals.json             Trigger and behaviour evaluation cases
+├── evals/evals.json             Trigger and behaviour evaluation cases
+└── .github/workflows/           CI: self-test on Node 18 / 20 / 24
 ```
 
 ## License
