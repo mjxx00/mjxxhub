@@ -46,7 +46,7 @@ The latest commit on `main` is the only supported version. Fixes are applied the
 
 If you find a security issue — for example, a way to make the tool leak a credential, write a key into a report file, or execute unintended code — please report it privately rather than opening a public issue:
 
-**Open a [private security advisory](https://github.com/mjxx00/mjxxhub/security/advisories/new)** on this repository.
+**Open a [private security advisory](https://github.com/mjxx00/model-check/security/advisories/new)** on this repository.
 
 Please include what you did, what happened, and what you expected. A minimal reproduction helps. Since this is a small project, no formal SLA is offered, but genuine reports will be acknowledged.
 
@@ -94,6 +94,6 @@ Please include what you did, what happened, and what you expected. A minimal rep
 
 如果你发现了安全问题——例如能让工具泄露凭证、把 Key 写进报告文件，或执行非预期代码——请**私下**报告，不要开公开 issue：
 
-在本仓库开一个 [**私密安全通告**](https://github.com/mjxx00/mjxxhub/security/advisories/new)。
+在本仓库开一个 [**私密安全通告**](https://github.com/mjxx00/model-check/security/advisories/new)。
 
 请说明你做了什么、发生了什么、你预期是什么。能给出最小复现最好。这是个小项目，没有正式的响应时限承诺，但真实有效的报告一定会被处理。

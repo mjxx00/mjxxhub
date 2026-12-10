@@ -2,7 +2,7 @@
 
 # model-check
 
-[![selftest](https://github.com/mjxx00/mjxxhub/actions/workflows/selftest.yml/badge.svg)](https://github.com/mjxx00/mjxxhub/actions/workflows/selftest.yml)
+[![selftest](https://github.com/mjxx00/model-check/actions/workflows/selftest.yml/badge.svg)](https://github.com/mjxx00/model-check/actions/workflows/selftest.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#自测不需要-key不需要外网)
 
@@ -120,7 +120,7 @@ MODEL_CHECK_KEY=x node scripts/probe.cjs --base http://127.0.0.1:8787/v1 --key-e
 本仓库根目录就是技能本体（`SKILL.md` + `references/` + `scripts/`）。装进任何遵循 `SKILL.md` 约定的项目技能目录即可，例如 DeepSeek Harness 的 `.dsh/skills/`：
 
 ```bash
-git clone https://github.com/mjxx00/mjxxhub.git .dsh/skills/model-check
+git clone https://github.com/mjxx00/model-check.git .dsh/skills/model-check
 ```
 
 或者拷到你自己的 `~/.dsh/skills/model-check`（用户级，全局可用）。

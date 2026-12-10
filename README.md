@@ -2,7 +2,7 @@ English | [简体中文](README.zh-CN.md)
 
 # model-check
 
-[![selftest](https://github.com/mjxx00/mjxxhub/actions/workflows/selftest.yml/badge.svg)](https://github.com/mjxx00/mjxxhub/actions/workflows/selftest.yml)
+[![selftest](https://github.com/mjxx00/model-check/actions/workflows/selftest.yml/badge.svg)](https://github.com/mjxx00/model-check/actions/workflows/selftest.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#self-test-no-key-no-internet-required)
 
@@ -120,7 +120,7 @@ The tool never stores or transmits your key anywhere except to the `--base` endp
 The repo root is the skill itself (`SKILL.md` + `references/` + `scripts/`). Drop it into any project skills directory that follows the `SKILL.md` convention — for example DeepSeek Harness's `.dsh/skills/`:
 
 ```bash
-git clone https://github.com/mjxx00/mjxxhub.git .dsh/skills/model-check
+git clone https://github.com/mjxx00/model-check.git .dsh/skills/model-check
 ```
 
 Or copy it to `~/.dsh/skills/model-check` (user-level, available everywhere).
